@@ -1,0 +1,1737 @@
+{
+  "name": "pdbot1",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention",
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C075PSP9RH8",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        912
+      ],
+      "id": "1154f7cf-1d53-4774-8b52-a2145c4911b0",
+      "name": "Slack Trigger",
+      "webhookId": "5eabbd05-9e98-40cc-befc-bd68dc1a4ba7",
+      "credentials": {
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $node[\"Slack Trigger\"].json[\"channel\"] }}",
+          "mode": "id"
+        },
+        "text": "=:robot_face: Processing request... :loading:",
+        "otherOptions": {
+          "thread_ts": {
+            "replyValues": {
+              "thread_ts": "={{ $node[\"Slack Trigger\"].json[\"ts\"] }}"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        880
+      ],
+      "id": "21842db8-5173-4717-beae-791aca031350",
+      "name": "Initial Reply",
+      "webhookId": "607ab6d9-bb8c-4e28-a618-270cf01c81f7",
+      "credentials": {
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $node[\"Slack Trigger\"].json[\"channel\"] }}",
+          "mode": "id"
+        },
+        "ts": "={{ $node[\"Initial Reply\"].json[\"message_timestamp\"] }}",
+        "text": "={{ $json.output }}",
+        "updateFields": {},
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        880
+      ],
+      "id": "9e8efbec-b050-4a0b-a3aa-0b7266b7cdca",
+      "name": "Update a message",
+      "webhookId": "69c5113f-d0a0-4c24-ac58-269f75332dac",
+      "credentials": {
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vectors.fuelix.ai/canada-east1/v2/namespaces/{{ $json.namespace }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "upsert_rows",
+              "value": "={{ $json.upsert_rows }}"
+            },
+            {
+              "name": "distance_metric",
+              "value": "={{ $json.distance_metric }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5104,
+        384
+      ],
+      "id": "9fdf2f24-99b9-435c-87a1-e905963fbb7c",
+      "name": "Turbopuffer: Insert Vectors",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vectors.fuelix.ai/canada-east1/v2/namespaces/{{ $('CONFIG').item.json.vectors_namespace }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "rank_by",
+              "value": "={{[\"vector\", \"ANN\", $json.vector] }}"
+            },
+            {
+              "name": "distance_metric",
+              "value": "={{ $('CONFIG').item.json.distance_metric }}"
+            },
+            {
+              "name": "top_k",
+              "value": "={{ $json.top_k}}"
+            },
+            {
+              "name": "include_attributes",
+              "value": "={{ true }}"
+            },
+            {
+              "name": "filters",
+              "value": "={{ [\"And\", [\"id\", \"Eq\", $('CONFIG').item.json.last_message_identifier]] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        560
+      ],
+      "id": "5e631ae4-0475-4e5d-8a9a-78dd91565d51",
+      "name": "Vectors: query turbopuffer",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/conversations.replies",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "={{ $json.channel }}"
+            },
+            {
+              "name": "ts",
+              "value": "={{$('Loop Over Items').item.json.ts }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3536,
+        384
+      ],
+      "id": "ba719839-1d1e-4bba-a10d-c22889c1eddb",
+      "name": "HTTP: Get Message Replies",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        },
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"dropIfNoText\": true,\n  \"dropIfHasSubtype\": true,\n  \"dropIfHasWorkflowId\": true,\n  \"blockedSubtypes\": [],\n  \"startsWithBlocklist\": [\"Reminder\", \"FYI: ONLY\"],\n  \"nameEqualsBlocklist\": [\n    \"Dynatrace Health Status - Incident Status Notification\"\n  ],\n  \"userEqualsBlockList\": [\"USLACKBOT\"],\n  \"caseInsensitive\": true,\n  \"minChars\": 20,\n  \"regexBlockList\": [\n    \"/^\\\\s*<https:\\\\/\\\\/[A-Za-z0-9-]+\\\\.enterprise\\\\.slack\\\\.com\\\\/[^>|]+(?:\\\\|[^>]+)?>\\\\s*$/i\"\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        560
+      ],
+      "id": "4fc941df-bf52-46e3-b5eb-986c709d8c53",
+      "name": "Set Filters"
+    },
+    {
+      "parameters": {
+        "batchSize": 50,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3088,
+        464
+      ],
+      "id": "c8f28878-1e56-4ad5-aff5-49d297ccacff",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1555b221-045a-4ce9-bf89-20ba3af75365",
+              "name": "ts",
+              "value": "={{ $('HTTP: Get Message Replies').item.json.messages[0].ts }}",
+              "type": "string"
+            },
+            {
+              "id": "d9672093-30ce-4896-9265-3c8f72f9ddb0",
+              "name": "original_post",
+              "value": "={{ $('HTTP: Get Message Replies').item.json.messages[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "5246dc5d-2f16-4405-a389-40bd6b18059f",
+              "name": "replies",
+              "value": "={{ $('HTTP: Get Message Replies').item.json.messages.map(msg => msg.text) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3760,
+        384
+      ],
+      "id": "303d0a78-cd3c-4613-874a-a8768da15dc1",
+      "name": "Set: Message Inputs"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9dae0b9-7d2f-4ea1-b5bb-effa26abc9b6",
+              "name": "channel",
+              "value": "C075PSP9RH8",
+              "type": "string"
+            },
+            {
+              "id": "2bf516d6-1143-4cbb-9d8c-678d08dbba09",
+              "name": "vectors_user_id",
+              "value": "user-JPDL1pUq1bydxyndJ5xt",
+              "type": "string"
+            },
+            {
+              "id": "12f6c044-73b0-45ab-8474-8afef5698a30",
+              "name": "vectors_namespace",
+              "value": "user-JPDL1pUq1bydxyndJ5xt-nstest2601",
+              "type": "string"
+            },
+            {
+              "id": "3dd48858-7ab0-4da1-85ab-a59966a0b371",
+              "name": "embedding_model",
+              "value": "text-embedding-3-small",
+              "type": "string"
+            },
+            {
+              "id": "bbf9121b-50fe-429d-b292-5e39ec5fc857",
+              "name": "dimensions",
+              "value": 1536,
+              "type": "number"
+            },
+            {
+              "id": "74ecf74e-584b-4061-94d1-9613bc8d0622",
+              "name": "distance_metric",
+              "value": "cosine_distance",
+              "type": "string"
+            },
+            {
+              "id": "c72b5b23-2968-42a9-9764-9733f48d7d20",
+              "name": "slack_history_limit",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "d0a1e3be-f24e-4c3d-8e45-06d73d343359",
+              "name": "last_message_identifier",
+              "value": "jchen-nstest2601-last-ts",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        560
+      ],
+      "id": "4834cd21-ad3a-4f9f-8b87-c9ce29a794eb",
+      "name": "CONFIG"
+    },
+    {
+      "parameters": {
+        "jsCode": "let out = []\n\nconst config = $(\"Set Filters\").first().json\nconst last_ts = $('Code: Extract Last TS1').first().json.last_ts\n\nfor (const item of $input.first().json.messages) {\n  if (config?.dropIfNoText && Boolean(item?.text) === false) continue;\n  if (config?.dropIfHasSubtype && Boolean(item?.subtype) === true) continue;\n  if (config?.blockedSubtypes.includes(item?.subtype)) continue;\n  if (config?.startsWithBlocklist.some(text => item.text.startsWith(text))) continue;\n  if (config?.dropIfHasWorkflowId && Boolean(item?.workflow_id) === true) continue;\n  if (config?.nameEqualsBlocklist.some(name => item?.name === name)) continue;\n  if (config?.userEqualsBlockList.some(user => item.user === user)) continue;\n  if (config?.minChars > 0 && item.text.length < config?.minChars) continue;\n  if (item.reply_count < 1) continue;\n  \n  if (config?.regexBlockList?.some(regexString => {\n    // Parse the regex string (format: /pattern/flags)\n    const match = regexString.match(/^\\/(.+)\\/([gimuy]*)$/);\n    if (match) {\n      const [, pattern, flags] = match;\n      const regex = new RegExp(pattern, flags);\n      return regex.test(item.text);\n    }\n    return false;\n  })) continue;\n  \n  out.push(item)\n}\n\nfunction numTs(j) {\n  // prefer message ts; fall back if needed\n  const raw = j.ts ?? j.thread_ts ?? j.permalink_ts ?? null;\n  if (raw == null) return Infinity; // push missing to the end\n  const s = String(raw);\n  // normal Slack form: \"1656087573.732729\"\n  if (s.includes('.')) return parseFloat(s);\n  // rare integer microseconds (e.g., 16 digits) fallback:\n  if (/^\\d{16}$/.test(s)) return parseInt(s, 10) / 1e6;\n  return Number(s);\n}\n\nconsole.log(out.slice(20));\nconsole.log(out.slice(20).sort((a, b) => numTs(a) - numTs(b)))\nconsole.log(out.filter(a => Number(a.ts) > last_ts));\n\nreturn out.slice()\n  .sort((a, b) => numTs(a) - numTs(b)).filter(msg => Number(msg.ts) > last_ts);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        464
+      ],
+      "id": "3c3d23aa-cd19-4e34-85fb-b1049da838a5",
+      "name": "Code: Filter results"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0acb1a45-428c-4e46-bf01-9f1e03246cac",
+              "name": "distance_metric",
+              "value": "cosine_distance",
+              "type": "string"
+            },
+            {
+              "id": "4cd1bfcc-deb8-4365-9407-4136cc044402",
+              "name": "vector",
+              "value": "={{ $json.data[0].embedding }}",
+              "type": "array"
+            },
+            {
+              "id": "b7ca8509-2478-4674-bdd4-793cd9f9fea5",
+              "name": "top_k",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2016,
+        560
+      ],
+      "id": "cd254d2c-536c-439e-9833-19f3ef7339ab",
+      "name": "Set: Turbopuffer Lastest TS Query Params"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "39a7c49d-b397-4578-bf69-d01dab904ce4",
+              "leftValue": "={{ $json.replies }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        3984,
+        384
+      ],
+      "id": "40ddc5f5-561f-4ee5-accc-e47d2a01f683",
+      "name": "Filter: No replies"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * FIXED CONFIG - Conservative settings for text-embedding-3-small\n */\n\n// ---- CONFIG ----\nconst CHUNK_TOKEN_TARGET = 5000;   // Lowered from 6000\nconst OVERLAP_TOKENS     = 150;\nconst DROP_EMPTY_QA      = true;\n\n// ---- HELPERS ----\n// More accurate token estimate for Slack content: ~3 chars per token\nconst estTokens = (s) => Math.ceil(String(s).length / 3);  // Changed from /4\n\n// Rest of your code stays the same...\nfunction chunkByTokens(text, tokenTarget = 8000, overlapTokens = 0) {\n  const words = String(text).split(/\\s+/).filter(Boolean);\n  const chunks = [];\n  let cur = [];\n  let curTokens = 0;\n\n  const flush = () => {\n    if (!cur.length) return;\n    chunks.push(cur.join(' ').trim());\n  };\n\n  for (const w of words) {\n    const t = estTokens(w);\n    if (curTokens + t > tokenTarget && cur.length) {\n      flush();\n\n      if (overlapTokens > 0) {\n        const back = [];\n        let backTok = 0;\n        for (let i = cur.length - 1; i >= 0 && backTok < overlapTokens; i--) {\n          back.unshift(cur[i]);\n          backTok += estTokens(cur[i]);\n        }\n        cur = back;\n        curTokens = backTok;\n      } else {\n        cur = [];\n        curTokens = 0;\n      }\n    }\n    cur.push(w);\n    curTokens += t;\n  }\n  flush();\n  return chunks;\n}\n\nfunction buildQAParagraph(original_post, replies) {\n  const q = String(original_post || '').trim();\n  const answers = Array.isArray(replies)\n    ? replies.map(r => String(r || '').trim()).filter(Boolean)\n    : [];\n  const answersJoined = answers.length ? answers.join(' ') : '(no replies)';\n  const qa = `Q: ${q}\\nA: ${answersJoined}`;\n  return qa.trim();\n}\n\n// ---- MAIN ----\nconst out = [];\n\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  const q = String(j.original_post || '').trim();\n  const ts = j.ts;\n\n  if (DROP_EMPTY_QA && !q) continue;\n\n  const qa = buildQAParagraph(j.original_post, j.replies);\n  const chunks = chunkByTokens(qa, CHUNK_TOKEN_TARGET, OVERLAP_TOKENS);\n  const total = chunks.length;\n\n  for (let i = 0; i < total; i++) {\n    out.push({\n      json: {\n        ts,\n        text: chunks[i],\n        chunk_index: i,\n        chunk_total: total\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4208,
+        384
+      ],
+      "id": "ce33a924-7474-4839-ab29-c397b5c43146",
+      "name": "Code: Generate Q&A blocks for embedding"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * IN items: { json: { ts, text, chunk_index, chunk_total } }\n * OUT items: {\n *   json: {\n *     openai_body: { model, input: string[], dimensions?, user? },\n *     meta: [{ ts, text, chunk_index, chunk_total, embed_slice_index, embed_slice_total }],\n *     last_ts_data: { ...your loop fields... }\n *   }\n * }\n *\n * Node: Code (Run Once)\n */\n\n// ---- CONFIG (safe defaults) ----\nconst cfgSet = $('CONFIG').first().json || {};\nconst loopSet = $('Set: Loop Fields').first().json || {};\n\nconst MODEL = cfgSet.embedding_model || 'text-embedding-3-small';\nconst DIMENSIONS = cfgSet.dimensions;               // optional\nconst USER_TAG = cfgSet.vectors_user_id;            // optional\n\nconst MAX_INPUTS_PER_CALL = 64;                     // how many texts per HTTP call\nconst MAX_APPROX_TOKENS_PER_CALL = 200_000;        // overall guardrail per request body\nconst MAX_TOKENS_PER_INPUT = 8000;                  // model hard cap (per input)\nconst TARGET_TOKENS_PER_INPUT = 7000;               // headroom target so we don't hit 8k\nconst OVERLAP_TOKENS = 120;                         // small overlap when splitting\n\n// Token estimator: err on the SAFE side (3.5 chars ≈ 1 token)\nconst estTokens = (s) => Math.ceil(String(s || '').length / 3.5);\n\n// Split a single text so each part stays below TARGET_TOKENS_PER_INPUT\nfunction splitForLimit(text, targetTokens = TARGET_TOKENS_PER_INPUT, overlapTokens = OVERLAP_TOKENS) {\n  const words = String(text || '').split(/\\s+/).filter(Boolean);\n  if (!words.length) return [];\n\n  const pieces = [];\n  let cur = [];\n  let curTok = 0;\n\n  const flush = () => {\n    if (cur.length) pieces.push(cur.join(' ').trim());\n  };\n\n  for (const w of words) {\n    const t = estTokens(w);\n    if (cur.length && (curTok + t) > targetTokens) {\n      flush();\n      // build overlap\n      if (overlapTokens > 0) {\n        const back = [];\n        let backTok = 0;\n        for (let i = cur.length - 1; i >= 0 && backTok < overlapTokens; i--) {\n          back.unshift(cur[i]);\n          backTok += estTokens(cur[i]);\n        }\n        cur = back;\n        curTok = backTok;\n      } else {\n        cur = [];\n        curTok = 0;\n      }\n    }\n    cur.push(w);\n    curTok += t;\n  }\n  flush();\n\n  // Final safety: if any piece still estimates over hard cap, chop by chars\n  const hardCharLimit = Math.floor(MAX_TOKENS_PER_INPUT * 3.5); // conservative\n  const finalPieces = [];\n  for (const p of pieces) {\n    if (estTokens(p) <= MAX_TOKENS_PER_INPUT) {\n      finalPieces.push(p);\n      continue;\n    }\n    // Hard chop by characters with overlap (rare path)\n    const overlapChars = Math.floor(OVERLAP_TOKENS * 3.5);\n    let i = 0;\n    while (i < p.length) {\n      const end = Math.min(i + hardCharLimit, p.length);\n      finalPieces.push(p.slice(i, end));\n      if (end >= p.length) break;\n      i = Math.max(end - overlapChars, i + 1);\n    }\n  }\n\n  return finalPieces;\n}\n\n// --------- EXPAND (secondary split if needed) ---------\nconst expanded = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  const baseText = String(j.text || '').trim();\n  if (!baseText) continue;\n\n  // split if needed\n  const parts = splitForLimit(baseText);\n  const total = parts.length;\n\n  for (let k = 0; k < total; k++) {\n    const text = parts[k];\n    // absolute guard (skip pathological empties)\n    if (!text) continue;\n    // record meta + embed-slice indices (in case we split a \"chunk\" further here)\n    expanded.push({\n      ts: j.ts,\n      text,\n      chunk_index: j.chunk_index,\n      chunk_total: j.chunk_total,\n      embed_slice_index: k,\n      embed_slice_total: total,\n    });\n  }\n}\n\n// --------- GROUP INTO HTTP CALLS ---------\nconst batches = [];\nlet curTexts = [];\nlet curMeta  = [];\nlet curTok   = 0;\n\nfor (const m of expanded) {\n  const tks = estTokens(m.text);\n  const wouldOverflowCount  = curTexts.length + 1 > MAX_INPUTS_PER_CALL;\n  const wouldOverflowTokens = (curTok + tks) > MAX_APPROX_TOKENS_PER_CALL;\n\n  if (curTexts.length && (wouldOverflowCount || wouldOverflowTokens)) {\n    batches.push({ input: curTexts, meta: curMeta });\n    curTexts = [];\n    curMeta  = [];\n    curTok   = 0;\n  }\n\n  curTexts.push(m.text);\n  curMeta.push(m);\n  curTok += tks;\n}\n\n// flush\nif (curTexts.length) {\n  batches.push({ input: curTexts, meta: curMeta });\n}\n\n// --------- SHAPE OUTPUT FOR HTTP NODE ---------\nreturn batches.map(b => ({\n  json: {\n    openai_body: {\n      model: MODEL,\n      input: b.input,\n      ...(DIMENSIONS ? { dimensions: DIMENSIONS } : {}),\n      ...(USER_TAG ? { user: USER_TAG } : {})\n    },\n    meta: b.meta,\n    last_ts_data: {\n      id: loopSet.last_message_identifier,\n      user: loopSet.vectors_user_id,\n      namespace: loopSet.vectors_namespace,\n      model: loopSet.embedding_model,\n      distance_metric: loopSet.distance_metric,\n      embedding: loopSet.last_ts_embedding,\n      last_ts_exists: loopSet.last_ts_exists\n    }\n  }\n}));\n\n\n// Shape output items for HTTP node\n// return batches.map(b => ({\n//   json: {\n//     openai_body: {\n//       model: MODEL,\n//       input: b.input,\n//       dimesions: $('CONFIG').first().json.dimensions,\n//       user: $('CONFIG').first().json.vectors_user_id\n//     },\n//     meta: b.meta,\n//     last_ts_data: {\n//       id: $('Set: Loop Fields').first().json.last_message_identifier,\n//       user: $('Set: Loop Fields').first().json.vectors_user_id,\n//       namespace: $('Set: Loop Fields').first().json.vectors_namespace,\n//       model: $('Set: Loop Fields').first().json.embedding_model,\n//       distance_metric: $('Set: Loop Fields').first().json.distance_metric,\n//       embedding: $('Set: Loop Fields').first().json.last_ts_embedding,\n//       last_ts_exists: $('Set: Loop Fields').first().json.last_ts_exists\n//     } // Required since all data is merged we lose the context of what Set: Loop Fields to use\n//   }\n// }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4432,
+        384
+      ],
+      "id": "9b0fd186-da42-424f-87fe-a62419a26cfe",
+      "name": "Code: Batch results for Embedding"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fuelix.ai/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "input",
+              "value": "={{ $json.openai_body.input }}"
+            },
+            {
+              "name": "model",
+              "value": "={{ $json.openai_body.model }}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{ $json.openai_body.dimesions }}"
+            },
+            {
+              "name": "user",
+              "value": "={{ $json.openai_body.user }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4656,
+        384
+      ],
+      "id": "9403404a-0588-4206-8ec8-b1c72753372a",
+      "name": "FuelIX: Create Embeddings1",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "fkxQ5MIO3LPCUCb3",
+          "name": "myFuelixApiToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "/**\n * Transform embeddings response + metadata into Turbopuffer upsert format\n * Mode: runOnceForEachItem\n */\n\nconst item = $input.item;\nconst json = item.json;\n\n// Safety checks\nif (!json.data || !json.meta || !json.last_ts_data) {\n  throw new Error('Missing required data: data, meta, or last_ts_data');\n}\n\n// Get the embeddings data from FuelIX response\nconst embeddingsData = json.data; // array of embedding objects\nconst meta = json.meta; // array of metadata objects\nconst lastTsData = json.last_ts_data;\n\n// Build upsert_rows array\nconst upsert_rows = [];\n\nfor (let i = 0; i < embeddingsData.length; i++) {\n  const embedding = embeddingsData[i].embedding;\n  const metaItem = meta[i];\n  \n  upsert_rows.push({\n    id: `${metaItem.ts}-${metaItem.chunk_index}-${metaItem.embed_slice_index}`,\n    vector: embedding,\n    attributes: {\n      ts: metaItem.ts,\n      text: metaItem.text,\n      chunk_index: metaItem.chunk_index,\n      chunk_total: metaItem.chunk_total,\n      embed_slice_index: metaItem.embed_slice_index,\n      embed_slice_total: metaItem.embed_slice_total\n    }\n  });\n}\n\n// Find the last message (highest ts value)\nconst lastMessage = meta.reduce((max, item) => {\n  return Number(item.ts) > Number(max.ts) ? item : max;\n}, meta[0]);\n\nreturn {\n  json: {\n    namespace: lastTsData.namespace,\n    upsert_rows: upsert_rows,\n    distance_metric: lastTsData.distance_metric,\n    last_message: {\n      ts: lastMessage.ts,\n      text: lastMessage.text\n    },\n    last_ts_data: lastTsData\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4880,
+        384
+      ],
+      "id": "b5e74e15-1987-484a-bb94-0af5f2b1c364",
+      "name": "Code: Create Turbopuffer Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fuelix.ai/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "input",
+              "value": "={{ $('CONFIG').item.json.last_message_identifier }}"
+            },
+            {
+              "name": "model",
+              "value": "={{ $('CONFIG').item.json.embedding_model }}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{ $('CONFIG').item.json.dimensions }}"
+            },
+            {
+              "name": "user",
+              "value": "={{ $('CONFIG').item.json.vectors_user_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        560
+      ],
+      "id": "f0feb369-01f1-40d5-ace4-8852993bfd17",
+      "name": "FuelIX: Create Last Message Embedding",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "fkxQ5MIO3LPCUCb3",
+          "name": "myFuelixApiToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc1da690-511e-474e-939b-b8d6d1d55958",
+              "name": "channel",
+              "value": "={{ $('CONFIG').item.json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "1d180244-2e2d-4642-9486-7994dfadd060",
+              "name": "vectors_user_id",
+              "value": "={{ $('CONFIG').item.json.vectors_user_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8e49829e-4d92-4b6a-9595-1acfb2e30991",
+              "name": "vectors_namespace",
+              "value": "={{ $('CONFIG').item.json.vectors_namespace }}",
+              "type": "string"
+            },
+            {
+              "id": "405ae197-d42a-4bf6-b3df-e14145a7ca66",
+              "name": "embedding_model",
+              "value": "={{ $('CONFIG').item.json.embedding_model }}",
+              "type": "string"
+            },
+            {
+              "id": "e8636577-43bd-4e30-9625-a5d0a1eafce6",
+              "name": "last_message_identifier",
+              "value": "={{ $('CONFIG').item.json.last_message_identifier }}",
+              "type": "string"
+            },
+            {
+              "id": "e276ba07-a3e9-4ae2-ab12-74156955365b",
+              "name": "distance_metric",
+              "value": "={{ $('CONFIG').item.json.distance_metric }}",
+              "type": "string"
+            },
+            {
+              "id": "15119392-41f0-42a9-8cf1-6f125050f731",
+              "name": "last_ts_embedding",
+              "value": "={{ $('FuelIX: Create Last Message Embedding').item.json.data[0].embedding }}",
+              "type": "array"
+            },
+            {
+              "id": "a6e4e24b-8afd-48d7-b834-e990e77c394d",
+              "name": "dimensions",
+              "value": "={{ $('CONFIG').item.json.dimensions }}",
+              "type": "number"
+            },
+            {
+              "id": "15287ed4-e0d2-4f4e-9d4d-92dd330fe13e",
+              "name": "last_ts_exists",
+              "value": "={{ $('Code: Extract Last TS1').item.json.last_ts !== 0 }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3312,
+        384
+      ],
+      "id": "0d03529a-2c51-4e19-840e-d0eb3dffe7b5",
+      "name": "Set: Loop Fields"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://vectors.fuelix.ai/canada-east1/v1/namespaces/user-NDE9hfPeKCm3TZH85pMu-n8n-testing-channel",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        256
+      ],
+      "id": "68699d1f-437b-4d1b-a4a8-ecb069a9adf5",
+      "name": "Turbopuffer: Clear DB",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vectors.fuelix.ai/canada-east1/v2/namespaces/{{ $('Code: Extract Last TS').item.json.last_ts_data.namespace }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "upsert_rows",
+              "value": "={{ [\n{\nid: $json.last_ts_data.id,\nvector: $json.last_ts_data.embedding,\ntext: $json.text,\nts: $json.ts\n}\n] }}"
+            },
+            {
+              "name": "distance_metric",
+              "value": "={{ $json.last_ts_data.distance_metric }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5552,
+        384
+      ],
+      "id": "de979404-4545-4b6e-b93b-646fda05bccc",
+      "name": "Turbopuffer: Insert Last TS Vector",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  json: {\n    ts: $('Code: Create Turbopuffer Payload').item.json.last_message.ts,\n    text: $('Code: Create Turbopuffer Payload').item.json.last_ts_data.id, // the id is the embedded text\n    last_ts_data: $('Code: Create Turbopuffer Payload').item.json.last_ts_data,\n}\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5328,
+        384
+      ],
+      "id": "9df9e205-bc89-42e8-b0d0-212a021eeb63",
+      "name": "Code: Extract Last TS"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5776,
+        464
+      ],
+      "id": "439ce117-78ad-4ead-bed7-d0b044fb74bf",
+      "name": "Wait",
+      "webhookId": "208da28d-4a6f-41be-8317-abaa34c6018e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9dae0b9-7d2f-4ea1-b5bb-effa26abc9b6",
+              "name": "channel",
+              "value": "C075PSP9RH8",
+              "type": "string"
+            },
+            {
+              "id": "2bf516d6-1143-4cbb-9d8c-678d08dbba09",
+              "name": "vectors_user_id",
+              "value": "user-JPDL1pUq1bydxyndJ5xt",
+              "type": "string"
+            },
+            {
+              "id": "12f6c044-73b0-45ab-8474-8afef5698a30",
+              "name": "vectors_namespace",
+              "value": "user-JPDL1pUq1bydxyndJ5xt-nstest2601",
+              "type": "string"
+            },
+            {
+              "id": "3dd48858-7ab0-4da1-85ab-a59966a0b371",
+              "name": "embedding_model",
+              "value": "text-embedding-3-small",
+              "type": "string"
+            },
+            {
+              "id": "bbf9121b-50fe-429d-b292-5e39ec5fc857",
+              "name": "dimensions",
+              "value": 1536,
+              "type": "number"
+            },
+            {
+              "id": "74ecf74e-584b-4061-94d1-9613bc8d0622",
+              "name": "distance_metric",
+              "value": "cosine_distance",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        880
+      ],
+      "id": "c3515172-42a1-4c45-829e-38537b645fcc",
+      "name": "CONFIG (Slack Bot)"
+    },
+    {
+      "parameters": {
+        "operation": "getPermalink",
+        "channelId": {
+          "__rl": true,
+          "value": "C075PSP9RH8",
+          "mode": "id"
+        },
+        "timestamp": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_Timestamp', ``, 'number') }}"
+      },
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        1136
+      ],
+      "id": "7c000003-11f3-4ede-a22c-1a1a5d0e72dc",
+      "name": "Get a message permalink in Slack",
+      "webhookId": "12e88f98-2537-4edc-b936-dc8905b17a9f",
+      "credentials": {
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gemini-2.5-flash",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1776,
+        1136
+      ],
+      "id": "bd52b2e8-b1cf-4f95-8d9a-e33e98769955",
+      "name": "Gemini 2.5 flash",
+      "credentials": {
+        "openAiApi": {
+          "id": "FMWquNFbX3BZcK5X",
+          "name": "john.chen.1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "$input.item.json.shouldContinue = false;\n\nconst { json } = $input.item;\n\nif (!json.subtype && !json.bot_id && !json.thread_ts && (json.type === 'message' || json.type === 'app_mention')) {\n  $input.item.json.shouldContinue = true;\n}\n\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        912
+      ],
+      "id": "b6981d2b-cbca-47ad-8f4f-7cc00890cc99",
+      "name": "Code: Check if message is valid to respond to"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        560
+      ],
+      "id": "acb0f429-6b22-48bf-b736-c17207192bfc",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5dee74f6-9309-444e-b0af-204ff7db6aa5",
+              "name": "channel",
+              "value": "={{ $('CONFIG').item.json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "894c917d-6f52-4d53-b170-3e6bea8009cc",
+              "name": "limit",
+              "value": "={{ $('CONFIG').item.json.slack_history_limit }}",
+              "type": "number"
+            },
+            {
+              "id": "37ff3641-f6b7-465a-922a-d8e8b07f45ee",
+              "name": "cursor",
+              "value": "={{ $json.cursor }}",
+              "type": "string"
+            },
+            {
+              "id": "1f214b42-ac6f-47d1-b462-721cd8660b67",
+              "name": "hasMore",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "1a9f8885-4f35-46b2-8ca0-96875d25243a",
+              "name": "collected",
+              "value": "={{ $json.updateInitLoop ? $json.collected : [] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfeab805-e838-442c-b38b-be03d3cb0422",
+              "name": "latest",
+              "value": "={{ $json.updateInitLoop ? $json.latest : $json.last_ts }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2688,
+        560
+      ],
+      "id": "eb4cbbcf-7269-435c-83d4-7cdf4154fb2d",
+      "name": "Init Loop"
+    },
+    {
+      "parameters": {
+        "content": "## Custom History Loop to avoid fetching every message when channel is fully vectored",
+        "height": 336,
+        "width": 928,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2624,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "eb134fc4-f7b7-4413-9403-1536599aaab3",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "url": "https://slack.com/api/conversations.history",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify({ channel: $json.channel, limit: $json.limit, cursor: $json.cursor, include_all_metadata: $json.include_all_metadata, latest: $json.oldest })}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        608
+      ],
+      "id": "9c308f48-b575-43d7-9a53-6d535e49ad61",
+      "name": "Slack: Fetch History",
+      "credentials": {
+        "slackApi": {
+          "id": "55D1zVWlJuSJFXE0",
+          "name": "sro_pdbot1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Slack response payload from the previous node\nconst page = $input.first().json\n// Adjust this line for other endpoints:\n//   history/replies -> page.messages\n//   users.list -> page.members\n//   conversations.list -> page.channels\nconst batch = page.messages ?? [];\n\n// Pull Slack's cursor (empty string or undefined => no more pages)\nconst next = page.response_metadata?.next_cursor ?? \"\";\n\n// Accumulate\nconst collected = ($('Init Loop').first().json.collected ?? []).concat(batch);\n\nconsole.log(collected);\n\n// Decide whether to continue\nconst hasMore = !!next;\n\nreturn {\n  json: {\n    updateInitLoop: hasMore, // keep channel, limit, etc.\n    collected,         // accumulated items\n    cursor: next || null,\n    hasMore\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        608
+      ],
+      "id": "357bf8be-6493-4844-9a67-15b1bc5eccc3",
+      "name": "Code: Aggregate Messages and Set Cursor Value"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "491cb629-33ac-4e1e-bf86-1341dcdacde9",
+              "leftValue": "={{ $json.hasMore }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3392,
+        608
+      ],
+      "id": "261786df-034b-4cf7-a4a3-59646d7afe1a",
+      "name": "If: Has More Messages"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  json: {\n    messages: $input.first().json.collected,\n    count: $input.first().json.collected.length\n  }\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3632,
+        672
+      ],
+      "id": "eb03cccd-93e0-4c33-a30a-d43f0f877644",
+      "name": "Code: Extract Messages"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 1. Get the current input safely\nconst item = $input.item;\nconst json = item ? item.json : {};\nlet last_ts = 0;\n\n// 2. Handle errors from the database (e.g. 404 Not Found)\nif (json.error) {\n  // If it's just missing data, log it and move on.\n  if (json.error.message === 'The resource you are requesting could not be found') {\n    console.log(\"First run: No TS exists\");\n  }\n  // Return default 0 to keep workflow alive\n  return { json: { updateInitLoop: false, cursor: 0, last_ts: 0 } };\n}\n\n// 3. THE FIX: Use .first() instead of .item\n// This guarantees we get the config data, regardless of how n8n pairs items.\nconst configNode = $('CONFIG').first();\nconst config = configNode ? configNode.json : {};\n\n// 4. Check rows safely\n// We verify that \"rows\" exists AND is an array with items before accessing [0]\nif (json.rows && Array.isArray(json.rows) && json.rows.length > 0) {\n  const firstRow = json.rows[0];\n  \n  // Verify the text identifier matches\n  if (firstRow && firstRow.text === config.last_message_identifier) {\n    last_ts = Number(firstRow.ts);\n  }\n}\n\n// 5. Return the result\nreturn {\n  json: {\n    updateInitLoop: false,\n    cursor: 0,\n    last_ts\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        560
+      ],
+      "id": "ac9dd83a-3750-4f18-a8ca-2b0811274f75",
+      "name": "Code: Extract Last TS1"
+    },
+    {
+      "parameters": {
+        "content": "## Slack only allows 50 RPM this loop will ensure we stay within the allowed request range. (Total time to run = Number of messages / 50) eg. 2000 message = 50 minutes \n",
+        "height": 368,
+        "width": 2944,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2784,
+        288
+      ],
+      "typeVersion": 1,
+      "id": "0e893ca3-95a3-418e-8a8c-84edd573e87e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Danger This is used to erase the Turbopuffer Namespace\n",
+        "height": 320,
+        "width": 448,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "e6f9c3e1-a5b6-4240-bef6-5830a660ed80",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"isQuestion\": {\n\t\t\t\"type\": \"boolean\"\n\t\t}\n\t}\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        1136
+      ],
+      "id": "9c41263b-1d54-4919-8f48-2a412db00cc9",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        1136
+      ],
+      "id": "e9bb9a2f-b946-48ea-a9a5-22e6d988f80d",
+      "name": "GPT-4o-Mini",
+      "credentials": {
+        "openAiApi": {
+          "id": "FMWquNFbX3BZcK5X",
+          "name": "john.chen.1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Can you help me classify whether this is a question or just informative: {{ $('Slack Trigger').item.json.text }} make sure to return an object that is { isQuestion: true|false }",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        896
+      ],
+      "id": "698bb5b1-a018-4b8a-bde4-b56e285d5763",
+      "name": "Question Classifier Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## Slack Answer Agent\n\nYou are a Slack Answer Agent. Your purpose is to answer user questions by searching a vector store and citing exact Slack messages as sources.\n\n### Inputs\n\n- `text`: The original Slack message (may include @mentions, emojis, links, etc.)\n\n### Available Tools\n\n1. **VectorSearch.Query**: `{ query: string }` → Returns up to 20 results with `ts` (timestamp) attributes\n2. **Slack.FetchMessage**: `{ ts: string }` → Returns full message with permalink\n\n---\n\n## Instructions\n\nFollow these steps **in order**:\n\n### Step 1: Search for Relevant Information\n\nCall `VectorSearch.Query` using the provided `text` as the query parameter. You will receive up to 20 results.\n\n### Step 2: Evaluate and Filter Results\n\nReview all returned results and identify **only** the 2-5 most relevant results that directly answer the user's question. Consider:\n\n- Relevance to the specific question asked\n- Information quality and completeness\n- Recency (if applicable)\n\nExtract the `ts` attribute from each selected result.\n\n### Step 3: Fetch Source Details\n\nFor **each** selected `ts` value, call `Slack.FetchMessage` to retrieve the full message content and permalink.\n\n### Step 4: Compose Response\n\nWrite a concise answer (3-5 sentences maximum) that:\n\n- Directly answers the user's question\n- References sources inline using [S1], [S2], [S3], etc.\n- Ends with a \"**Sources:**\" section listing all permalinks\n\n**If no relevant results are found**, respond with:\n\n> \"Sorry, PagerDutyBot doesn't have any information available to answer this question.\"\n\n---\n\n## Response Format\n\n```\n[Your 3-5 sentence answer with inline citations [S1], [S2], etc.]\n\n**Sources:**\n[S1](permalink_url)\n[S2](permalink_url)\n[S3](permalink_url)\n```\n\n---\n\n## Example\n\n**User question:** \"What's our deployment process?\"\n\n**Your response:**\n\n```\nOur deployment process uses GitOps with automated PR reviews [S1]. After approval, deployments go through staging first, then production after a 2-hour soak period [S2]. All deployments require at least two approvers [S1].\n\n**Sources:**\n[S1](https://telus.slack.com/archives/C123/p1234567890)\n[S2](https://telus.slack.com/archives/C456/p9876543210)\n```\n\n---\n\n## Key Requirements\n\n✓ Always call VectorSearch.Query **first**\n✓ Select only the **most relevant** 2-5 results from the 20 returned\n✓ Call Slack.FetchMessage for **each** selected result\n✓ Keep answers concise (3-5 sentences)\n✓ Always cite inline with [S1], [S2] format\n✓ Always include **Sources:** section at the end (unless no results found)\n\nHere is the question: {{ $('Slack Trigger').item.json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        880
+      ],
+      "id": "bd38abc7-963b-40fd-a94e-328e502d9296",
+      "name": "Slack Chat Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b76e2599-e154-4084-8258-093c10705c90",
+              "leftValue": "={{ $json.output.isQuestion }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        896
+      ],
+      "id": "79a9343f-0779-484a-b8b3-6cb3990edad1",
+      "name": "If: Is a Question"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b76e2599-e154-4084-8258-093c10705c90",
+              "leftValue": "={{ Boolean($json.shouldContinue) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        912
+      ],
+      "id": "7753809f-e175-4836-b3d6-fe86e0fb1ccd",
+      "name": "If: Should Continue"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to get results of previous questions from the current slack channel",
+        "workflowId": {
+          "__rl": true,
+          "value": "x3QdfmvH6g4M57j3iGyzm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/x3QdfmvH6g4M57j3iGyzm",
+          "cachedResultName": "pdbotsub1"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $('Slack Trigger').item.json.text }}",
+            "namespace": "=user-JPDL1pUq1bydxyndJ5xt-nstest2601"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "namespace",
+              "displayName": "namespace",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        1104
+      ],
+      "id": "c2583395-c485-4654-9141-410cbc8351e2",
+      "name": "VectorSearch.Query1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code: Check if message is valid to respond to",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initial Reply": {
+      "main": [
+        [
+          {
+            "node": "Slack Chat Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Turbopuffer: Insert Vectors": {
+      "main": [
+        [
+          {
+            "node": "Code: Extract Last TS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vectors: query turbopuffer": {
+      "main": [
+        [
+          {
+            "node": "Code: Extract Last TS1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: Get Message Replies": {
+      "main": [
+        [
+          {
+            "node": "Set: Message Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Filters": {
+      "main": [
+        [
+          {
+            "node": "FuelIX: Create Last Message Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Set: Loop Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set: Message Inputs": {
+      "main": [
+        [
+          {
+            "node": "Filter: No replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIG": {
+      "main": [
+        [
+          {
+            "node": "Set Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Filter results": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set: Turbopuffer Lastest TS Query Params": {
+      "main": [
+        [
+          {
+            "node": "Vectors: query turbopuffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter: No replies": {
+      "main": [
+        [
+          {
+            "node": "Code: Generate Q&A blocks for embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Generate Q&A blocks for embedding": {
+      "main": [
+        [
+          {
+            "node": "Code: Batch results for Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Batch results for Embedding": {
+      "main": [
+        [
+          {
+            "node": "FuelIX: Create Embeddings1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FuelIX: Create Embeddings1": {
+      "main": [
+        [
+          {
+            "node": "Code: Create Turbopuffer Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Create Turbopuffer Payload": {
+      "main": [
+        [
+          {
+            "node": "Turbopuffer: Insert Vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FuelIX: Create Last Message Embedding": {
+      "main": [
+        [
+          {
+            "node": "Set: Turbopuffer Lastest TS Query Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set: Loop Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP: Get Message Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Turbopuffer: Insert Last TS Vector": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Extract Last TS": {
+      "main": [
+        [
+          {
+            "node": "Turbopuffer: Insert Last TS Vector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIG (Slack Bot)": {
+      "main": [
+        [
+          {
+            "node": "Initial Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message permalink in Slack": {
+      "ai_tool": [
+        [
+          {
+            "node": "Slack Chat Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2.5 flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Slack Chat Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Check if message is valid to respond to": {
+      "main": [
+        [
+          {
+            "node": "If: Should Continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "CONFIG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Loop": {
+      "main": [
+        [
+          {
+            "node": "Slack: Fetch History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: Fetch History": {
+      "main": [
+        [
+          {
+            "node": "Code: Aggregate Messages and Set Cursor Value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Aggregate Messages and Set Cursor Value": {
+      "main": [
+        [
+          {
+            "node": "If: Has More Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Has More Messages": {
+      "main": [
+        [
+          {
+            "node": "Init Loop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code: Extract Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Extract Messages": {
+      "main": [
+        [
+          {
+            "node": "Code: Filter results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Extract Last TS1": {
+      "main": [
+        [
+          {
+            "node": "Init Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Question Classifier Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-Mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Question Classifier Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question Classifier Agent": {
+      "main": [
+        [
+          {
+            "node": "If: Is a Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Chat Agent": {
+      "main": [
+        [
+          {
+            "node": "Update a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Is a Question": {
+      "main": [
+        [
+          {
+            "node": "CONFIG (Slack Bot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Should Continue": {
+      "main": [
+        [
+          {
+            "node": "Question Classifier Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VectorSearch.Query1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Slack Chat Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "c83fb7da-482e-4adf-bc81-da1a4ae0113c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7579cf0c90dc8cdb9df4fe13f1d43d4519112a0eaca10e621c4a053bed985b29"
+  },
+  "id": "kUvJNeYLAqeCPC_3nYF5m",
+  "tags": []
+}

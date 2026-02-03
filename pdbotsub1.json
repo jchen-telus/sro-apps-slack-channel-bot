@@ -1,0 +1,317 @@
+{
+  "name": "pdbotsub1",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4a2aded0-1996-460f-95b9-457200cb9021",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vectors.fuelix.ai/canada-east1/v2/namespaces/{{ $json.namespace }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "rank_by",
+              "value": "={{[\"vector\", \"ANN\", $json.vector] }}"
+            },
+            {
+              "name": "distance_metric",
+              "value": "={{ $json.distance_metric }}"
+            },
+            {
+              "name": "top_k",
+              "value": "={{ $json.top_k}}"
+            },
+            {
+              "name": "include_attributes",
+              "value": "={{ true }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "6542d620-bfad-4aee-82d7-f50d262163cc",
+      "name": "Vectors: query turbopuffer",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "B1Dl4sJSdvRx4ygB",
+          "name": "vectors1"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fuelix.ai/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "input",
+              "value": "={{ $json.query }}"
+            },
+            {
+              "name": "model",
+              "value": "={{ $json.model }}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{ $json.dimensions }}"
+            },
+            {
+              "name": "user",
+              "value": "={{ $json.vectors_user }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "23e98707-0576-4a77-93c6-a58539822614",
+      "name": "FuelIX: Create Last Message Embedding",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "fkxQ5MIO3LPCUCb3",
+          "name": "myFuelixApiToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6fb354e3-bfc0-47b9-960a-a9a37a47028c",
+              "name": "query",
+              "value": "={{ $json.query || \"Test Query\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c8abe13d-d8bf-4e47-a374-41cfd47c913e",
+              "name": "vectors_namespace",
+              "value": "user-JPDL1pUq1bydxyndJ5xt-nstest2601",
+              "type": "string"
+            },
+            {
+              "id": "82754407-4491-4a53-b16a-bc8218ee418e",
+              "name": "vectors_user",
+              "value": "JPDL1pUq1bydxyndJ5xt",
+              "type": "string"
+            },
+            {
+              "id": "b0403a7c-8a2d-4a32-9378-86fb9e7c8f4e",
+              "name": "top_k",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "046d9535-02c9-43ce-bf07-e35dd8a32357",
+              "name": "distance_metric",
+              "value": "cosine_distance",
+              "type": "string"
+            },
+            {
+              "id": "fad3df2e-a67e-4cce-b251-9eca25e9f949",
+              "name": "include_attributes",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "e8873332-2c62-452c-bc29-c5bc013d78bf",
+              "name": "model",
+              "value": "text-embedding-3-small",
+              "type": "string"
+            },
+            {
+              "id": "e82b4069-3880-4add-9e1c-0ee5325f567c",
+              "name": "dimensions",
+              "value": 1536,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        176,
+        0
+      ],
+      "id": "5cce30cc-d5e5-4d12-b43b-b345a92c786b",
+      "name": "CONFIG"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0acb1a45-428c-4e46-bf01-9f1e03246cac",
+              "name": "distance_metric",
+              "value": "={{ $('CONFIG').item.json.distance_metric }}",
+              "type": "string"
+            },
+            {
+              "id": "4cd1bfcc-deb8-4365-9407-4136cc044402",
+              "name": "vector",
+              "value": "={{ $json.data[0].embedding }}",
+              "type": "array"
+            },
+            {
+              "id": "b7ca8509-2478-4674-bdd4-793cd9f9fea5",
+              "name": "top_k",
+              "value": "={{ $('CONFIG').item.json.top_k }}",
+              "type": "number"
+            },
+            {
+              "id": "3c229432-4fba-4e26-8527-8c1ad4c648f9",
+              "name": "include_attributes",
+              "value": "={{ $('CONFIG').item.json.include_attributes }}",
+              "type": "boolean"
+            },
+            {
+              "id": "6667c8d3-1198-432e-ad73-ef42d9a289e8",
+              "name": "namespace",
+              "value": "={{ $('CONFIG').item.json.vectors_namespace }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "6cc610f0-e258-4b12-b3a4-a3a100b35e09",
+      "name": "Set: Turbopuffer Query Params"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let out = []\n\nif ($json.rows) {\n  for (const row of $json.rows) {\n    out.push(({ text: row.text, ts: row.ts, dist: row.$dist}))\n  }\n}\n\nreturn {\n  json: {\n    rows: out\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "3861d72c-3389-44f5-b13f-293a6abcb3aa",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "CONFIG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vectors: query turbopuffer": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FuelIX: Create Last Message Embedding": {
+      "main": [
+        [
+          {
+            "node": "Set: Turbopuffer Query Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIG": {
+      "main": [
+        [
+          {
+            "node": "FuelIX: Create Last Message Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set: Turbopuffer Query Params": {
+      "main": [
+        [
+          {
+            "node": "Vectors: query turbopuffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "91b1bbf6-fd63-4e6b-b729-8ee4a21e093b",
+  "meta": {
+    "instanceId": "7579cf0c90dc8cdb9df4fe13f1d43d4519112a0eaca10e621c4a053bed985b29"
+  },
+  "id": "x3QdfmvH6g4M57j3iGyzm",
+  "tags": []
+}
